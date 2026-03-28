@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>True Colors Phone Discovery Tool</title>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Crimson+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Crimson Pro', serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      min-height: 100vh;
+      padding: 20px;
+      color: #fff;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 40px;
+      padding: 30px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .header h1 {
+      font-size: 2.5rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .header p {
+      font-size: 1.1rem;
+      opacity: 0.8;
+      font-family: 'Space Mono', monospace;
+    }
+
+    .timer {
+      font-size: 3rem;
+      font-weight: 700;
+      font-family: 'Space Mono', monospace;
+      text-align: center;
+      margin-bottom: 30px;
+      padding: 20px;
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 12px;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .timer.warning {
+      border-color: #f5576c;
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.02); }
+    }
+
+    .question-card {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 16px;
+      padding: 30px;
+      margin-bottom: 25px;
+      animation: slideIn 0.3s ease-out;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .question-label {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      opacity: 0.6;
+      margin-bottom: 12px;
+    }
+
+    .question-text {
+      font-size: 1.4rem;
+      font-weight: 600;
+      margin-bottom: 25px;
+      line-height: 1.4;
+    }
+
+    .options-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .option-button {
+      background: rgba(255, 255, 255, 0.05);
+      border: 2px solid rgba(255, 255, 255, 0.15);
+      border-radius: 12px;
+      padding: 18px 20px;
+      color: #fff;
+      font-family: 'Crimson Pro', serif;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: left;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .option-button::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 0;
+      height: 100%;
+      background: linear-gradient(90deg, rgba(240, 147, 251, 0.2), rgba(245, 87, 108, 0.2));
+      transition: width 0.3s ease;
+      z-index: 0;
+    }
+
+    .option-button:hover::before {
+      width: 100%;
+    }
+
+    .option-button:hover {
+      border-color: rgba(245, 87, 108, 0.6);
+      transform: translateX(5px);
+    }
+
+    .option-button > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    .option-label {
+      font-weight: 700;
+      margin-bottom: 4px;
+      font-size: 1.05rem;
+    }
+
+    .option-hint {
+      font-size: 0.9rem;
+      opacity: 0.7;
+      font-style: italic;
+    }
+
+    .color-indicators {
+      display: flex;
+      gap: 15px;
+      margin-bottom: 25px;
+      padding: 20px;
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 12px;
+    }
+
+    .color-badge {
+      flex: 1;
+      padding: 12px;
+      border-radius: 8px;
+      text-align: center;
+      border: 2px solid transparent;
+      transition: all 0.3s ease;
+    }
+
+    .color-badge.active {
+      border-color: #fff;
+      transform: scale(1.05);
+      box-shadow: 0 4px 20px rgba(255, 255, 255, 0.3);
+    }
+
+    .color-badge.gold { background: linear-gradient(135deg, #D4A017, #F4C430); }
+    .color-badge.green { background: linear-gradient(135deg, #2D5016, #4A7C2B); }
+    .color-badge.blue { background: linear-gradient(135deg, #1E73BE, #4A9DE8); }
+    .color-badge.orange { background: linear-gradient(135deg, #FF6B35, #FF8C42); }
+
+    .color-name {
+      font-weight: 700;
+      font-size: 1.1rem;
+      margin-bottom: 5px;
+    }
+
+    .confidence-bar {
+      height: 6px;
+      background: rgba(255, 255, 255, 0.3);
+      border-radius: 3px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .confidence-fill {
+      height: 100%;
+      background: rgba(255, 255, 255, 0.9);
+      border-radius: 3px;
+      transition: width 0.5s ease;
+    }
+
+    .result-card {
+      background: linear-gradient(135deg, rgba(240, 147, 251, 0.2), rgba(245, 87, 108, 0.2));
+      border: 2px solid rgba(245, 87, 108, 0.5);
+      border-radius: 16px;
+      padding: 40px;
+      text-align: center;
+      animation: slideIn 0.5s ease-out;
+    }
+
+    .result-card h2 {
+      font-size: 2.5rem;
+      margin-bottom: 15px;
+    }
+
+    .result-card .subtitle {
+      font-size: 1.3rem;
+      opacity: 0.9;
+      margin-bottom: 30px;
+    }
+
+    .recommendations {
+      text-align: left;
+      margin-top: 30px;
+    }
+
+    .recommendations h3 {
+      font-size: 1.4rem;
+      margin-bottom: 15px;
+      font-family: 'Space Mono', monospace;
+    }
+
+    .recommendations ul {
+      list-style: none;
+      padding: 0;
+    }
+
+    .recommendations li {
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 1.05rem;
+    }
+
+    .recommendations li:last-child {
+      border-bottom: none;
+    }
+
+    .reset-button {
+      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+      border: none;
+      border-radius: 12px;
+      padding: 15px 40px;
+      color: #fff;
+      font-family: 'Space Mono', monospace;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 30px;
+      transition: transform 0.2s ease;
+    }
+
+    .reset-button:hover {
+      transform: scale(1.05);
+    }
+
+    .progress-bar {
+      height: 4px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 2px;
+      margin-bottom: 30px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #f093fb, #f5576c);
+      transition: width 0.3s ease;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 12px;
+      font-size: 1rem;
+      border-radius: 8px;
+      border: 2px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.05);
+      color: #fff;
+      font-family: 'Crimson Pro', serif;
+    }
+
+    input::placeholder, textarea::placeholder {
+      color: rgba(255,255,255,0.5);
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 600;
+      font-size: 1rem;
+    }
+
+    .no-print {
+      display: block;
+    }
+
+    @media print {
+      body {
+        background: white;
+        padding: 0;
+        margin: 0;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      @page {
+        size: letter;
+        margin: 0;
+      }
+    }
+
+    .print-only {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    const App = () => {
+      const [phase, setPhase] = useState('intake');
+      const [step, setStep] = useState(0);
+      const [timer, setTimer] = useState(60);
+      const [scores, setScores] = useState({ gold: 0, green: 0, blue: 0, orange: 0 });
+      const [transcript, setTranscript] = useState([]);
+      const [callData, setCallData] = useState({
+        clientName: '',
+        phoneNumber: '',
+        address: '',
+        city: '',
+        state: 'AR',
+        zipCode: '',
+        leadSource: '',
+        appointmentDate: '',
+        appointmentTime: '',
+        notes: ''
+      });
+
+      useEffect(() => {
+        if (timer > 0 && phase === 'calling') {
+          const interval = setInterval(() => {
+            setTimer(t => t - 1);
+          }, 1000);
+          return () => clearInterval(interval);
+        }
+      }, [timer, phase]);
+
+      const questions = [
+        {
+          phase: "Opening",
+          prompt: 'SAY: "Thank you for calling Made in the Shade! This is [Your Name]. I\'d love to help you find the perfect solution for your home. To make sure I understand exactly what you need, can I ask you a few quick questions?"',
+          question: "What room or rooms are you looking to cover?",
+          options: [
+            {
+              text: "Complete, organized list",
+              example: '"Master bedroom, two guest bedrooms, and the dining room"',
+              scores: { gold: 3, green: 0, blue: 0, orange: 0 }
+            },
+            {
+              text: "Problem-focused, technical",
+              example: '"The south-facing windows - heat gain is killing us"',
+              scores: { gold: 0, green: 3, blue: 0, orange: 0 }
+            },
+            {
+              text: "Story with family context",
+              example: '"Well, my daughter\'s room really needs something..."',
+              scores: { gold: 0, green: 0, blue: 3, orange: 0 }
+            },
+            {
+              text: "Big picture, enthusiastic",
+              example: '"Everything! We want to redo the whole house!"',
+              scores: { gold: 0, green: 0, blue: 0, orange: 3 }
+            }
+          ]
+        },
+        {
+          phase: "Timeline Discovery",
+          getPrompt: (prevScores) => {
+            const sorted = Object.entries(prevScores).sort((a, b) => b[1] - a[1]);
+            const top = sorted[0][0];
+            
+            if (top === 'gold') {
+              return 'SAY: "Great! And when would you ideally like to have these installed?"';
+            } else if (top === 'green') {
+              return 'SAY: "Perfect. And what\'s driving the timing on this project?"';
+            } else if (top === 'blue') {
+              return 'SAY: "That\'s wonderful! Is there a special reason you\'re doing this now?"';
+            } else {
+              return 'SAY: "Love it! How quickly are you looking to get this done?"';
+            }
+          },
+          question: "How did they respond to the timeline question?",
+          options: [
+            {
+              text: "Specific date or event",
+              example: '"Before Thanksgiving when family visits"',
+              scores: { gold: 2, green: 0, blue: 0, orange: 0 }
+            },
+            {
+              text: "Data-driven urgency",
+              example: '"ASAP - energy bills are through the roof"',
+              scores: { gold: 0, green: 2, blue: 0, orange: 0 }
+            },
+            {
+              text: "Emotional driver",
+              example: '"I want her room to feel special before she comes home"',
+              scores: { gold: 0, green: 0, blue: 2, orange: 0 }
+            },
+            {
+              text: "Immediate action",
+              example: '"Yesterday! We\'re ready to move ASAP"',
+              scores: { gold: 0, green: 0, blue: 0, orange: 2 }
+            }
+          ]
+        },
+        {
+          phase: "Decision-Making",
+          getPrompt: (prevScores) => {
+            const sorted = Object.entries(prevScores).sort((a, b) => b[1] - a[1]);
+            const top = sorted[0][0];
+            
+            if (top === 'gold') {
+              return 'SAY: "Perfect! And will you be the primary decision-maker, or will someone else need to be involved?"';
+            } else if (top === 'green') {
+              return 'SAY: "Got it. Have you already researched options, or would you like me to walk you through what would work best?"';
+            } else if (top === 'blue') {
+              return 'SAY: "That\'s so thoughtful! Will it be just you at the appointment, or would you like others there too?"';
+            } else {
+              return 'SAY: "Excellent! Are you ready to see options and make decisions, or still browsing?"';
+            }
+          },
+          question: "How did they respond to the decision question?",
+          options: [
+            {
+              text: "Structured process, both parties",
+              example: '"My spouse and I will both need to be there"',
+              scores: { gold: 2, green: 0, blue: 0, orange: 0 }
+            },
+            {
+              text: "Has researched, wants data",
+              example: '"I\'ve looked at options but have technical questions"',
+              scores: { gold: 0, green: 2, blue: 0, orange: 0 }
+            },
+            {
+              text: "Collaborative, family-focused",
+              example: '"I\'d love my family there - this is for all of us"',
+              scores: { gold: 0, green: 0, blue: 2, orange: 0 }
+            },
+            {
+              text: "Decisive, ready to act",
+              example: '"It\'s my call - show me the best options!"',
+              scores: { gold: 0, green: 0, blue: 0, orange: 2 }
+            }
+          ]
+        },
+        {
+          phase: "Style Preference",
+          getPrompt: (prevScores) => {
+            const sorted = Object.entries(prevScores).sort((a, b) => b[1] - a[1]);
+            const top = sorted[0][0];
+            
+            if (top === 'gold') {
+              return 'SAY: "Excellent. Are you looking for something traditional and timeless, or open to newer styles?"';
+            } else if (top === 'green') {
+              return 'SAY: "Perfect. Are you more interested in technical performance, or is aesthetic equally important?"';
+            } else if (top === 'blue') {
+              return 'SAY: "Wonderful! Can you describe the feeling or mood you want to create?"';
+            } else {
+              return 'SAY: "Great! Classic style, or latest innovations and trends?"';
+            }
+          },
+          question: "How did they respond to the style question?",
+          options: [
+            {
+              text: "Traditional, long-term quality",
+              example: '"Traditional - want it to look good for 20 years"',
+              scores: { gold: 3, green: 0, blue: 0, orange: 0 }
+            },
+            {
+              text: "Performance over aesthetics",
+              example: '"Performance first, aesthetics is a bonus"',
+              scores: { gold: 0, green: 3, blue: 0, orange: 0 }
+            },
+            {
+              text: "Emotional, sensory language",
+              example: '"Warm and inviting, a cozy retreat for the family"',
+              scores: { gold: 0, green: 0, blue: 3, orange: 0 }
+            },
+            {
+              text: "Latest innovations, unique",
+              example: '"Latest and greatest! Something nobody else has!"',
+              scores: { gold: 0, green: 0, blue: 0, orange: 3 }
+            }
+          ]
+        }
+      ];
+
+      const handleOption = (optionScores, optionText, optionExample) => {
+        const newScores = {
+          gold: scores.gold + optionScores.gold,
+          green: scores.green + optionScores.green,
+          blue: scores.blue + optionScores.blue,
+          orange: scores.orange + optionScores.orange
+        };
+        setScores(newScores);
+        setTranscript([...transcript, { 
+          question: questions[step].question, 
+          answer: optionText,
+          example: optionExample
+        }]);
+        
+        if (step < questions.length - 1) {
+          setStep(step + 1);
+        } else {
+          setPhase('complete');
+        }
+      };
+
+      const getTopColors = () => {
+        const entries = Object.entries(scores);
+        entries.sort((a, b) => b[1] - a[1]);
+        const maxScore = entries[0][1];
+        return entries.filter(([color, score]) => score === maxScore).map(([color]) => color);
+      };
+
+      const getColorData = (color) => {
+        const data = {
+          gold: {
+            name: "GOLD",
+            traits: "Detail-Oriented • Traditional • Values Structure & Quality",
+            closing: 'SAY: "Perfect! I have [specific time] available. I\'ll arrive promptly, take careful measurements, and provide detailed options and pricing. I\'ll email you a confirmation. Does that work?"',
+            preparation: [
+              "Print organized presentation materials",
+              "Prepare detailed pricing sheets",
+              "Have warranty information ready",
+              "Plan to arrive 5 minutes early",
+              "Dress professionally and conservatively"
+            ],
+            approach: "Emphasize reliability, timelines, warranties, and long-term value"
+          },
+          green: {
+            name: "GREEN",
+            traits: "Logical • Independent • Focused on Competence",
+            closing: 'SAY: "Excellent. I\'ll bring technical specifications, energy data, and performance comparisons. I have [time] available - does that work with your schedule?"',
+            preparation: [
+              "Bring technical specs and data sheets",
+              "Have R-values and energy calculations ready",
+              "Prepare comparison charts",
+              "Review latest product innovations",
+              "Be ready for detailed technical questions"
+            ],
+            approach: "Lead with data, specs, efficiency ratings, and logical benefits"
+          },
+          blue: {
+            name: "BLUE",
+            traits: "Relationship-Oriented • Sensitive • Values Harmony",
+            closing: 'SAY: "That sounds wonderful! I\'m looking forward to meeting you and learning about your family\'s needs. I have [time] available - please feel free to have anyone there. Does that work?"',
+            preparation: [
+              "Bring lifestyle photos and inspiration",
+              "Prepare to share personal stories",
+              "Have family-friendly examples ready",
+              "Plan extra time for conversation",
+              "Bring before/after photos of happy clients"
+            ],
+            approach: "Focus on comfort, family needs, emotional benefits, and relationships"
+          },
+          orange: {
+            name: "ORANGE",
+            traits: "Action-Oriented • Spontaneous • Competitive",
+            closing: 'SAY: "Awesome! I\'ll bring my full sample collection and show you all the latest innovations. You can make decisions right there if ready. I have [time] - let\'s make it happen!"',
+            preparation: [
+              "Bring full range of samples",
+              "Have latest products prominently displayed",
+              "Prepare interactive demonstrations",
+              "Show trend photos and bold options",
+              "Be ready to move quickly through options"
+            ],
+            approach: "Showcase latest innovations, unique options, and quick installation"
+          }
+        };
+        return data[color];
+      };
+
+      const handlePrint = () => {
+        window.print();
+      };
+
+      const reset = () => {
+        setPhase('intake');
+        setStep(0);
+        setTimer(60);
+        setScores({ gold: 0, green: 0, blue: 0, orange: 0 });
+        setTranscript([]);
+        setCallData({
+          clientName: '',
+          phoneNumber: '',
+          address: '',
+          city: '',
+          state: 'AR',
+          zipCode: '',
+          leadSource: '',
+          appointmentDate: '',
+          appointmentTime: '',
+          notes: ''
+        });
+      };
+
+      const startCall = () => {
+        if (callData.clientName && callData.phoneNumber) {
+          setPhase('calling');
+        } else {
+          alert('Please fill in Client Name and Phone Number before starting the call.');
+        }
+      };
+
+      const completeCall = () => {
+        if (callData.address && callData.city && callData.appointmentDate && callData.appointmentTime) {
+          setPhase('print');
+        } else {
+          alert('Please fill in the address, city, appointment date and time before completing.');
+        }
+      };
+
+      // INTAKE PHASE
+      if (phase === 'intake') {
+        return (
+          <div className="container">
+            <div className="header">
+              <h1>True Colors Discovery</h1>
+              <p>Client Information & Lead Entry</p>
+            </div>
+
+            <div className="question-card">
+              <div className="question-label">Step 1: Enter Client Information</div>
+              <div className="question-text">Fill in the basic information to start the discovery call</div>
+              
+              <div style={{ marginTop: '25px' }}>
+                <div style={{ marginBottom: '20px' }}>
+                  <label>Client Name *</label>
+                  <input
+                    type="text"
+                    value={callData.clientName}
+                    onChange={(e) => setCallData({...callData, clientName: e.target.value})}
+                    placeholder="Enter full name"
+                  />
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', marginBottom: '20px' }}>
+                  <div>
+                    <label>Phone Number *</label>
+                    <input
+                      type="tel"
+                      value={callData.phoneNumber}
+                      onChange={(e) => setCallData({...callData, phoneNumber: e.target.value})}
+                      placeholder="(555) 555-5555"
+                    />
+                  </div>
+
+                  <div>
+                    <label>Lead Source</label>
+                    <select
+                      value={callData.leadSource}
+                      onChange={(e) => setCallData({...callData, leadSource: e.target.value})}
+                    >
+                      <option value="">Select source...</option>
+                      <option value="Google Ads">Google Ads</option>
+                      <option value="Google Search">Google Search</option>
+                      <option value="Facebook">Facebook</option>
+                      <option value="Referral">Referral</option>
+                      <option value="Print Media">Print Media</option>
+                      <option value="Word of Mouth">Word of Mouth</option>
+                      <option value="Van Wrap">Van Wrap</option>
+                      <option value="Unsure">Unsure</option>
+                    </select>
+                  </div>
+                </div>
+
+                <button 
+                  className="reset-button"
+                  onClick={startCall}
+                  style={{ marginTop: '10px', width: '100%' }}
+                >
+                  Start Discovery Call
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      // CALLING PHASE
+      if (phase === 'calling') {
+        const currentQuestion = questions[step];
+        const prompt = typeof currentQuestion?.getPrompt === 'function' 
+          ? currentQuestion.getPrompt(scores) 
+          : currentQuestion?.prompt;
+
+        const progress = ((step) / questions.length) * 100;
+        const maxScore = Math.max(scores.gold, scores.green, scores.blue, scores.orange) || 1;
+
+        return (
+          <div className="container no-print">
+            <div className="header">
+              <h1>True Colors Discovery</h1>
+              <p>Interactive Phone Script Guide</p>
+            </div>
+
+            <div className={`timer ${timer <= 10 ? 'warning' : ''}`}>
+              {Math.floor(timer / 60)}:{(timer % 60).toString().padStart(2, '0')}
+            </div>
+
+            <div className="progress-bar">
+              <div className="progress-fill" style={{ width: `${progress}%` }} />
+            </div>
+
+            <div className="color-indicators">
+              {Object.entries(scores).map(([color, score]) => (
+                <div key={color} className={`color-badge ${color}`}>
+                  <div className="color-name">{color.toUpperCase()}</div>
+                  <div className="confidence-bar">
+                    <div 
+                      className="confidence-fill" 
+                      style={{ width: `${(score / maxScore) * 100}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="question-card">
+              <div className="question-label">Phase {step + 1} of {questions.length} • {currentQuestion.phase}</div>
+              <div className="question-text" style={{
+                background: 'rgba(240, 147, 251, 0.1)',
+                padding: '20px',
+                borderRadius: '8px',
+                marginBottom: '20px',
+                borderLeft: '4px solid #f5576c'
+              }}>
+                {prompt}
+              </div>
+              
+              <div className="question-label" style={{ marginTop: '20px' }}>Listen for their response:</div>
+              <div className="question-text">{currentQuestion.question}</div>
+              
+              <div className="options-grid">
+                {currentQuestion.options.map((option, idx) => (
+                  <button 
+                    key={idx}
+                    className="option-button"
+                    onClick={() => handleOption(option.scores, option.text, option.example)}
+                  >
+                    <div className="option-label">{option.text}</div>
+                    <div className="option-hint">{option.example}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      // COMPLETE PHASE
+      if (phase === 'complete') {
+        const topColors = getTopColors();
+        const isTie = topColors.length > 1;
+
+        return (
+          <div className="container">
+            <div className="no-print">
+              <div className="header">
+                <h1>True Colors Discovery</h1>
+                <p>Call Complete - Schedule Appointment</p>
+              </div>
+
+              <div className="result-card">
+                <h2>
+                  {isTie ? 'Tied Personalities: ' : 'Identified Personality: '}
+                  {topColors.map(color => getColorData(color).name).join(' + ')}
+                </h2>
+                <p className="subtitle">
+                  {isTie 
+                    ? `This client shows equal traits from multiple personality types` 
+                    : getColorData(topColors[0]).traits
+                  }
+                </p>
+                
+                <div className="color-indicators">
+                  {Object.entries(scores).map(([color, score]) => (
+                    <div key={color} className={`color-badge ${color} ${topColors.includes(color) ? 'active' : ''}`}>
+                      <div className="color-name">{color.toUpperCase()}</div>
+                      <div>{score} pts</div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="recommendations">
+                  {topColors.map((color, idx) => {
+                    const colorData = getColorData(color);
+                    return (
+                      <div key={color} style={{ marginBottom: idx < topColors.length - 1 ? '30px' : '0' }}>
+                        <h3>YOUR CLOSING SCRIPT ({colorData.name}):</h3>
+                        <p style={{
+                          background: 'rgba(0,0,0,0.3)',
+                          padding: '20px',
+                          borderRadius: '8px',
+                          fontSize: '1.1rem',
+                          fontStyle: 'italic',
+                          marginBottom: '20px'
+                        }}>{colorData.closing}</p>
+                      </div>
+                    );
+                  })}
+
+                  <h3>COLLECT ADDRESS & SCHEDULE APPOINTMENT</h3>
+                  
+                  <div style={{ background: 'rgba(255,255,255,0.05)', padding: '25px', borderRadius: '12px', marginTop: '20px' }}>
+                    
+                    <div style={{ marginBottom: '25px', paddingBottom: '25px', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
+                      <p style={{ marginBottom: '15px', fontSize: '1rem', opacity: 0.9 }}>
+                        Now ask: "Great! What's the best address for the appointment?"
+                      </p>
+                      
+                      <div style={{ marginBottom: '20px' }}>
+                        <label>Street Address *</label>
+                        <input
+                          type="text"
+                          value={callData.address}
+                          onChange={(e) => setCallData({...callData, address: e.target.value})}
+                          placeholder="123 Main Street"
+                        />
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: '15px' }}>
+                        <div>
+                          <label>City *</label>
+                          <input
+                            type="text"
+                            value={callData.city}
+                            onChange={(e) => setCallData({...callData, city: e.target.value})}
+                            placeholder="Little Rock"
+                          />
+                        </div>
+
+                        <div>
+                          <label>State</label>
+                          <input
+                            type="text"
+                            value={callData.state}
+                            onChange={(e) => setCallData({...callData, state: e.target.value})}
+                            placeholder="AR"
+                          />
+                        </div>
+
+                        <div>
+                          <label>Zip Code</label>
+                          <input
+                            type="text"
+                            value={callData.zipCode}
+                            onChange={(e) => setCallData({...callData, zipCode: e.target.value})}
+                            placeholder="72201"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', marginBottom: '20px' }}>
+                      <div>
+                        <label>Appointment Date *</label>
+                        <input
+                          type="date"
+                          value={callData.appointmentDate}
+                          onChange={(e) => setCallData({...callData, appointmentDate: e.target.value})}
+                        />
+                      </div>
+
+                      <div>
+                        <label>Appointment Time *</label>
+                        <input
+                          type="time"
+                          value={callData.appointmentTime}
+                          onChange={(e) => setCallData({...callData, appointmentTime: e.target.value})}
+                        />
+                      </div>
+                    </div>
+
+                    <div style={{ marginBottom: '0' }}>
+                      <label>Call Notes & Follow-Up Items</label>
+                      <textarea
+                        value={callData.notes}
+                        onChange={(e) => setCallData({...callData, notes: e.target.value})}
+                        rows="4"
+                        style={{ resize: 'vertical' }}
+                        placeholder="Additional notes from the call, rooms discussed, special requests, budget discussion, etc..."
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', gap: '15px', marginTop: '30px' }}>
+                  <button className="reset-button" onClick={completeCall} style={{ flex: 1 }}>
+                    Complete & Print Summary
+                  </button>
+                  <button className="reset-button" onClick={reset} style={{ flex: 1, background: 'rgba(255,255,255,0.1)' }}>
+                    Cancel & Start Over
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      // PRINT PHASE
+      if (phase === 'print') {
+        const topColors = getTopColors();
+        const isTie = topColors.length > 1;
+        const now = new Date();
+
+        return (
+          <div className="container">
+            <div className="no-print">
+              <div className="header">
+                <h1>True Colors Discovery</h1>
+                <p>Ready to Print</p>
+              </div>
+
+              <div className="result-card">
+                <h2>Summary Ready</h2>
+                <p className="subtitle">Appointment: {new Date(callData.appointmentDate).toLocaleDateString()} at {callData.appointmentTime}</p>
+
+                <div style={{ display: 'flex', gap: '15px', marginTop: '30px' }}>
+                  <button className="reset-button" onClick={handlePrint} style={{ flex: 1 }}>
+                    Print Call Summary
+                  </button>
+                  <button className="reset-button" onClick={reset} style={{ flex: 1, background: 'rgba(255,255,255,0.1)' }}>
+                    Start New Call
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* PRINTABLE SUMMARY */}
+            <div className="print-only" style={{ 
+              display: 'none',
+              background: '#fff',
+              color: '#000',
+              padding: '0.5in',
+              height: '5.5in',
+              fontSize: '11pt',
+              fontFamily: 'Arial, sans-serif'
+            }}>
+              <div style={{ borderBottom: '3px solid #000', paddingBottom: '10px', marginBottom: '15px' }}>
+                <h1 style={{ margin: 0, fontSize: '20pt', fontWeight: 'bold' }}>MADE IN THE SHADE</h1>
+                <p style={{ margin: '5px 0 0 0', fontSize: '10pt' }}>Client Discovery Summary</p>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', marginBottom: '15px' }}>
+                <div>
+                  <p style={{ margin: '0 0 5px 0', fontSize: '9pt', fontWeight: 'bold', textTransform: 'uppercase', color: '#666' }}>Call Date/Time</p>
+                  <p style={{ margin: 0, fontSize: '11pt' }}>{now.toLocaleDateString()} at {now.toLocaleTimeString()}</p>
+                </div>
+                <div>
+                  <p style={{ margin: '0 0 5px 0', fontSize: '9pt', fontWeight: 'bold', textTransform: 'uppercase', color: '#666' }}>Lead Source</p>
+                  <p style={{ margin: 0, fontSize: '11pt' }}>{callData.leadSource || 'Not specified'}</p>
+                </div>
+              </div>
+
+              <div style={{ background: '#f5f5f5', padding: '12px', borderRadius: '5px', marginBottom: '15px' }}>
+                <p style={{ margin: '0 0 8px 0', fontSize: '12pt', fontWeight: 'bold' }}>{callData.clientName}</p>
+                <p style={{ margin: '0 0 3px 0', fontSize: '10pt' }}>📞 {callData.phoneNumber}</p>
+                <p style={{ margin: '0 0 3px 0', fontSize: '10pt' }}>📍 {callData.address}</p>
+                <p style={{ margin: 0, fontSize: '10pt' }}>{callData.city}{callData.city && ', '}{callData.state} {callData.zipCode}</p>
+              </div>
+
+              {topColors.map((color, idx) => {
+                const colorData = getColorData(color);
+                const bgColor = color === 'gold' ? '#FFF9E6' : color === 'green' ? '#E8F5E8' : color === 'blue' ? '#E6F2FF' : '#FFF0E6';
+                const borderColor = color === 'gold' ? '#D4A017' : color === 'green' ? '#2D5016' : color === 'blue' ? '#1E73BE' : '#FF6B35';
+                
+                return (
+                  <div key={color} style={{ 
+                    background: bgColor, 
+                    border: `2px solid ${borderColor}`,
+                    padding: '12px', 
+                    borderRadius: '5px', 
+                    marginBottom: '12px' 
+                  }}>
+                    <p style={{ margin: '0 0 5px 0', fontSize: '11pt', fontWeight: 'bold' }}>
+                      PERSONALITY: {colorData.name} {isTie && `(${scores[color]} pts)`}
+                    </p>
+                    <p style={{ margin: '0 0 8px 0', fontSize: '9pt', fontStyle: 'italic' }}>{colorData.traits}</p>
+                    <p style={{ margin: '0 0 3px 0', fontSize: '9pt', fontWeight: 'bold' }}>Sales Approach:</p>
+                    <p style={{ margin: 0, fontSize: '9pt' }}>{colorData.approach}</p>
+                  </div>
+                );
+              })}
+
+              <div style={{ background: '#f9f9f9', padding: '10px', borderRadius: '5px', marginBottom: '12px', border: '1px solid #ddd' }}>
+                <p style={{ margin: '0 0 6px 0', fontSize: '9pt', fontWeight: 'bold', textTransform: 'uppercase', color: '#666' }}>
+                  CALL SCORING
+                </p>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: '8px', fontSize: '9pt' }}>
+                  {Object.entries(scores).sort((a, b) => b[1] - a[1]).map(([color, score]) => (
+                    <div key={color} style={{ textAlign: 'center' }}>
+                      <div style={{ fontWeight: topColors.includes(color) ? 'bold' : 'normal', color: topColors.includes(color) ? '#000' : '#666' }}>
+                        {color.toUpperCase()}
+                      </div>
+                      <div style={{ fontSize: '12pt', fontWeight: 'bold', color: color === 'gold' ? '#D4A017' : color === 'green' ? '#2D5016' : color === 'blue' ? '#1E73BE' : '#FF6B35' }}>
+                        {score}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div style={{ marginBottom: '12px' }}>
+                <p style={{ margin: '0 0 8px 0', fontSize: '10pt', fontWeight: 'bold', borderBottom: '1px solid #ddd', paddingBottom: '3px' }}>
+                  CALL NOTES
+                </p>
+                {transcript.map((item, idx) => (
+                  <div key={idx} style={{ marginBottom: '6px', fontSize: '9pt' }}>
+                    <p style={{ margin: '0 0 2px 0', fontWeight: 'bold' }}>Q{idx + 1}: {item.question}</p>
+                    <p style={{ margin: '0 0 0 10px' }}>→ {item.answer}</p>
+                    {item.example && <p style={{ margin: '0 0 0 10px', fontStyle: 'italic', color: '#666' }}>"{item.example}"</p>}
+                  </div>
+                ))}
+              </div>
+
+              {callData.appointmentDate && (
+                <div style={{ background: '#f0f0f0', padding: '10px', borderRadius: '5px', marginBottom: '10px' }}>
+                  <p style={{ margin: 0, fontSize: '10pt', fontWeight: 'bold' }}>
+                    APPOINTMENT: {new Date(callData.appointmentDate).toLocaleDateString()} at {callData.appointmentTime}
+                  </p>
+                </div>
+              )}
+
+              {callData.notes && (
+                <div style={{ marginBottom: '10px' }}>
+                  <p style={{ margin: '0 0 5px 0', fontSize: '9pt', fontWeight: 'bold' }}>Additional Notes:</p>
+                  <p style={{ margin: 0, fontSize: '9pt', whiteSpace: 'pre-wrap' }}>{callData.notes}</p>
+                </div>
+              )}
+
+              <div style={{ borderTop: '1px solid #ddd', paddingTop: '10px', marginTop: 'auto' }}>
+                <p style={{ margin: '0 0 5px 0', fontSize: '9pt', fontWeight: 'bold' }}>PREPARATION CHECKLIST:</p>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '5px', fontSize: '8pt' }}>
+                  {topColors.flatMap(color => getColorData(color).preparation)
+                    .filter((item, index, self) => self.indexOf(item) === index)
+                    .map((item, idx) => (
+                    <div key={idx} style={{ display: 'flex', alignItems: 'flex-start' }}>
+                      <span style={{ marginRight: '5px' }}>☐</span>
+                      <span>{item}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      return null;
+    };
+
+    ReactDOM.render(<App />, document.getElementById('root'));
+  </script>
+</body>
+</html>
